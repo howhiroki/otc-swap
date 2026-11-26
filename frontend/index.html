@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTC Swap — BSC Testnet</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e8eaf0; --muted:#9aa3b2; --accent:#f0b90b; --green:#2ebd85; --red:#f6465d; --blue:#4da3ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  a { color:var(--blue); }
+  .wrap { max-width:960px; margin:0 auto; padding:20px 16px 60px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  h1 { font-size:22px; margin:0; }
+  h1 small { display:block; font-size:13px; color:var(--muted); font-weight:400; }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+  button { background:var(--accent); color:#111; border:0; border-radius:8px; padding:9px 16px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button.danger { background:transparent; color:var(--red); border:1px solid var(--red); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .panel h2 { margin:0 0 12px; font-size:17px; }
+  .warn { background:#2a2113; border:1px solid #5a4517; color:#f5d67b; border-radius:8px; padding:10px 12px; margin-bottom:16px; font-size:13.5px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:640px){ .grid2{ grid-template-columns:1fr; } }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  label:first-child { margin-top:0; }
+  input, select { width:100%; background:#0f1115; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font-size:14px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:13px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:600; }
+  .badge.open { background:#123524; color:var(--green); }
+  .badge.done { background:#262b36; color:var(--muted); }
+  .badge.expired { background:#3a1d22; color:var(--red); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card .swap { font-size:16px; font-weight:600; }
+  .card .swap .arrow { color:var(--accent); padding:0 6px; }
+  .card img.thumb { width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+  .asset { display:flex; gap:10px; align-items:center; }
+  #status { min-height:20px; font-size:13.5px; margin:8px 0; }
+  #status.err { color:var(--red); }
+  #status.ok { color:var(--green); }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tabs button.active { background:var(--accent); color:#111; border-color:var(--accent); }
+  .hidden { display:none; }
+  footer { color:var(--muted); font-size:13px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>OTC Swap <small>Atomic NFT swaps on BNB Smart Chain testnet · Agent ID Hackathon · gas-only, no fees</small></h1>
+    <div class="row">
+      <span id="netBadge" class="badge done">not connected</span>
+      <button id="connectBtn">Connect wallet</button>
+    </div>
+  </header>
+
+  <div class="warn">Testnet only — tBNB has no value. Approvals are per-token only: approve exactly the one NFT or amount you are trading, never "approve for all". Any ERC-721 can be listed, including copies — check the collection contract yourself before accepting.</div>
+
+  <div class="panel">
+    <h2>Create an offer</h2>
+    <div class="grid2">
+      <div>
+        <h3 style="margin:0 0 4px;font-size:15px">You offer <span class="muted">(locked in escrow)</span></h3>
+        <label>Asset type</label>
+        <select id="offerType">
+          <option value="1">NFT (ERC-721)</option>
+          <option value="0">BNB</option>
+          <option value="2">Token (ERC-20)</option>
+        </select>
+        <div id="offerNftFields">
+          <label>NFT contract address</label>
+          <input id="offerToken" placeholder="0x…" spellcheck="false">
+          <label>Token ID</label>
+          <input id="offerTokenId" placeholder="e.g. 42" inputmode="numeric">
+        </div>
+        <div id="offerBnbFields" class="hidden">
+          <label>Amount (BNB)</label>
+          <input id="offerAmount" placeholder="e.g. 0.05" inputmode="decimal">
+        </div>
+        <div id="offerErc20Fields" class="hidden">
+          <label>Token contract address</label>
+          <input id="offerErc20Token" placeholder="0x…" spellcheck="false">
+          <label>Amount</label>
+          <input id="offerErc20Amount" placeholder="e.g. 100" inputmode="decimal">
+          <div class="muted" id="offerErc20Meta"></div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 4px;font-size:15px">You want <span class="muted">(taker brings this)</span></h3>
+        <label>Asset type</label>
+        <select id="wantType">
+          <option value="1">NFT (ERC-721)</option>
+          <option value="0">BNB</option>
+          <option value="2">Token (ERC-20)</option>
+        </select>
+        <div id="wantNftFields">
+          <label>NFT contract address</label>
+          <input id="wantToken" placeholder="0x…" spellcheck="false">
+          <label>Token ID</label>
+          <input id="wantTokenId" placeholder="e.g. 7" inputmode="numeric">
+        </div>
+        <div id="wantBnbFields" class="hidden">
+          <label>Amount (BNB)</label>
+          <input id="wantAmount" placeholder="e.g. 0.05" inputmode="decimal">
+        </div>
+        <div id="wantErc20Fields" class="hidden">
+          <label>Token contract address</label>
+          <input id="wantErc20Token" placeholder="0x…" spellcheck="false">
+          <label>Amount</label>
+          <input id="wantErc20Amount" placeholder="e.g. 100" inputmode="decimal">
+          <div class="muted" id="wantErc20Meta"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="createBtn">Create offer (24h expiry)</button>
+      <span class="muted">Creating locks your asset in escrow. You can cancel anytime before it is accepted.</span>
+    </div>
+    <div id="status"></div>
+    <div id="createdLink" class="hidden" style="margin-top:8px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Open board</h2>
+    <div class="tabs">
+      <button data-filter="open" class="active">Open</button>
+      <button data-filter="mine">My offers</button>
+      <button data-filter="all">All</button>
+      <button id="refreshBtn" class="ghost" style="margin-left:auto">Refresh</button>
+    </div>
+    <div id="board"><p class="muted">Loading offers…</p></div>
+  </div>
+
+  <footer>
+    Contract: <a class="mono" id="contractLink" href="#" target="_blank" rel="noopener"></a><br>
+    Network: BNB Smart Chain testnet (chain 97) · Offer lifetime: 24h · No fees, gas only.
+  </footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

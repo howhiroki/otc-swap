@@ -1,0 +1,10 @@
+/node_modules
+/dist
+/artifacts
+/cache
+/types
+/coverage
+/.gas-snapshot
+.env
+.env.*
+!.env.example
